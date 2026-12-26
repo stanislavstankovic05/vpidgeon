@@ -1,7 +1,11 @@
 [package]
-name = "porumbel"
+name = "vpidgeon"
 version = "0.1.0"
 edition = "2024"
+
+[[bin]]
+name = "vpdg"
+path = "src/main.rs"
 
 [dependencies]
 x25519-dalek = "2"
@@ -32,6 +36,6 @@ depends = "$auto"
 section = "net"
 extended-description = "Encrypted peer-to-peer terminal chat over a relay VM."
 assets = [
-    ["target/release/porumbel", "usr/bin/", "755"],
-    ["README.md", "usr/share/doc/porumbel/README", "644"],
+    ["target/release/vpdg", "usr/bin/", "755"],
+    ["README.md", "usr/share/doc/vpidgeon/README", "644"],
 ]

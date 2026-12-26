@@ -164,7 +164,7 @@ fn vm_run(vm_session: &ssh2::Session, command: &str) -> std::result::Result<i32,
     }
 }
 
-pub fn lead_join(code: &str, psk: &str) -> std::result::Result<(String, Vec<crate::data::Connection>), String> {
+pub fn vm_address(port: &str) -> std::result::Result<String, String> {
     let filename = match crate::data::config_path(".env") {
         Ok(path) => path,
         Err(message) => {
@@ -176,5 +176,5 @@ pub fn lead_join(code: &str, psk: &str) -> std::result::Result<(String, Vec<crat
         Ok(value) => value,
         Err(err) => return Err(String::from("VM_IP missing in .env")),
     };
-    crate::client::join_server(ip.as_str(), code, psk)
+    Ok(ip + ":" + port)
 }

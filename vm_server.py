@@ -23,32 +23,64 @@ listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
 listener.bind(("0.0.0.0", listen_port))
 listener.listen(16)
 
+MAX_PER_IP = 40
+
 clients = []
 addresses = []
+lobby_open = True
+connections = {}
+lock = threading.Lock()
 
-while time.time() < deadline and len(clients) < max_members:
-    time_left = deadline - time.time()
-    if time_left < 0.1:
-        time_left = 0.1
-    listener.settimeout(time_left)
 
-    try:
-        client, address = listener.accept()
-    except socket.timeout:
-        break
-
+def read_hello(client, ip):
     client.settimeout(5)
     try:
         data = client.recv(256)
     except OSError:
         data = b""
-    data = data.strip()
+    with lock:
+        connections[ip] = connections[ip] - 1
+        if connections[ip] == 0:
+            del connections[ip]
+    return data
 
-    if data == code:
-        clients.append(client)
-        addresses.append(address)
-    else:
+
+def accept_client(handler):
+    listener.settimeout(0.5)
+    try:
+        client, address = listener.accept()
+    except OSError:
+        return None
+
+    ip = address[0]
+    with lock:
+        count = connections.get(ip, 0)
+        if count < MAX_PER_IP:
+            connections[ip] = count + 1
+    if count >= MAX_PER_IP:
         client.close()
+        return None
+
+    thread = threading.Thread(target=handler, args=(client, address))
+    thread.start()
+    return thread
+
+
+def handle_lobby(client, address):
+    data = read_hello(client, address[0]).strip()
+    with lock:
+        if data == code and lobby_open and len(clients) < max_members:
+            clients.append(client)
+            addresses.append(address)
+            return
+    client.close()
+
+
+while time.time() < deadline and len(clients) < max_members:
+    accept_client(handle_lobby)
+
+with lock:
+    lobby_open = False
 
 body = ""
 position = 0
@@ -97,13 +129,9 @@ def copy(source, target):
     close_socket(target)
 
 
-def handle(client):
+def handle_relay(client, address):
     global paired
-    client.settimeout(5)
-    try:
-        hello = client.recv(256)
-    except OSError:
-        hello = b""
+    hello = read_hello(client, address[0])
     parts = hello.decode(errors="ignore").split()
 
     valid = False
@@ -156,23 +184,12 @@ paired = 0
 waiting = {}
 pipes = []
 handlers = []
-lock = threading.Lock()
 relay_deadline = time.time() + 60
 
 while paired < expected and time.time() < relay_deadline:
-    time_left = relay_deadline - time.time()
-    if time_left < 0.1:
-        time_left = 0.1
-    listener.settimeout(time_left)
-
-    try:
-        client, address = listener.accept()
-    except socket.timeout:
-        break
-
-    handler = threading.Thread(target=handle, args=(client,))
-    handlers.append(handler)
-    handler.start()
+    handler = accept_client(handle_relay)
+    if handler is not None:
+        handlers.append(handler)
 
 listener.close()
 

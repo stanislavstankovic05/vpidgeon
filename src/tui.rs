@@ -3,7 +3,7 @@ use crate::{
     data::{Message, Connection, User},
     client::join_server,
     server::create_server,
-    server::lead_join,
+    server::vm_address,
     tui::ScreenStates::Main,
 };
 use crossterm::event::{self, Event, KeyCode, KeyEvent};
@@ -94,6 +94,8 @@ pub struct App {
     chat_option: i32,
     input: String,
     join_code: String,
+    vm_port: String,
+    vm_address: String,
     waiting_since: Option<Instant>,
     vm_status: String,
     join_ip: String,
@@ -132,6 +134,8 @@ impl App {
             chat_option: 0,
             input: String::new(),
             join_code: String::new(),
+            vm_port: String::new(),
+            vm_address: String::new(),
             waiting_since: None,
             vm_status: String::new(),
             join_ip: String::new(),
@@ -295,6 +299,7 @@ impl App {
         }
         let vm_env = template
             .replace("CHANGE_ME", self.join_code.as_str())
+            .replace("CHANGE_PORT", self.vm_port.as_str())
             .replace("CHANGE_TIMEOUT", seconds)
             .replace("CHANGE_MAX", max_members);
         let env_path = match crate::data::config_path("vm.env") {
@@ -327,7 +332,7 @@ impl App {
             .direction(Direction::Vertical)
             .constraints(vec![
                 Constraint::Min((0)),
-                Constraint::Length((4)),
+                Constraint::Length((5)),
                 Constraint::Min((0)),
             ])
             .split(layout[1]);
@@ -353,6 +358,8 @@ impl App {
                     + time_string.as_str()
                     + " | Connection code: "
                     + self.join_code.as_str()
+                    + "\nServer ip:port: "
+                    + self.vm_address.as_str()
                     + "\nPre-shared key: "
                     + self.psk.as_str()
                     + "\n"
@@ -381,7 +388,7 @@ impl App {
 
         frame.render_widget(
             Paragraph::new(
-                String::from("Join a chat. Write the server ip, the password and the pre-shared key\nUsername: ")
+                String::from("Join a chat. Write the server ip:port, the password and the pre-shared key\nUsername: ")
                     + self.user.name.as_str(),
             )
             .block(Block::new().borders(Borders::ALL)),
@@ -389,10 +396,10 @@ impl App {
         );
 
         let ip_block = Paragraph::new(self.join_ip.as_str())
-            .block(Block::new().borders(Borders::ALL).title(" Server ip "));
+            .block(Block::new().borders(Borders::ALL).title(" Server ip:port "));
         frame.render_widget(
             if self.join_field == 0 {
-                ip_block.block(Block::new().borders(Borders::ALL).title(" Server ip ").red())
+                ip_block.block(Block::new().borders(Borders::ALL).title(" Server ip:port ").red())
             } else {
                 ip_block
             },
@@ -589,6 +596,8 @@ impl App {
     pub fn run_waiting(&mut self, terminal: &mut DefaultTerminal) -> std::io::Result<()> {
         self.join_code = rand::distr::Alphabetic.sample_string(&mut rand::rng(), 5);
         self.psk = rand::distr::Alphanumeric.sample_string(&mut rand::rng(), 26);
+        self.vm_port = rand::random_range(20000..30000).to_string();
+        self.vm_address = String::new();
         self.waiting_since = Some(Instant::now());
         //draw once before connecting, because create_server blocks until it ends
         self.vm_status = String::from("Starting the server on the VM...");
@@ -597,19 +606,27 @@ impl App {
         if self.chat_option == 2 {
             self.vm_status = String::new();
         } else {
-            let started = match self.write_vm_env() {
-                Ok(_) => create_server(),
+            let started = match vm_address(self.vm_port.as_str()) {
+                Ok(address) => {
+                    self.vm_address = address;
+                    terminal.draw(|frame| self.render_wainting(frame))?;
+                    match self.write_vm_env() {
+                        Ok(_) => create_server(),
+                        Err(message) => Err(message),
+                    }
+                }
                 Err(message) => Err(message),
             };
             match started {
                 Ok(message) => {
                     self.vm_status = message + ", waiting for the other peers...";
                     let (sender, receiver) = std::sync::mpsc::channel();
+                    let address = self.vm_address.clone();
                     let code = self.join_code.clone();
                     let psk = self.psk.clone();
                     self.is_lead = true;
                     std::thread::spawn(move || {
-                        let result = lead_join(code.as_str(), psk.as_str());
+                        let result = join_server(address.as_str(), code.as_str(), psk.as_str());
                         let _ = sender.send(result);
                     });
                     self.join_result = Some(receiver);
@@ -767,6 +784,9 @@ impl App {
                         {
                             self.join_status =
                                 String::from("Fill the ip, the password and the pre-shared key");
+                        } else if !self.join_ip.contains(":") {
+                            self.join_status =
+                                String::from("Write the port too, like 34.1.2.3:27413");
                         } else {
                             let (sender, receiver) = std::sync::mpsc::channel();
                             let ip = self.join_ip.clone();

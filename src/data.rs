@@ -93,11 +93,11 @@ pub fn config_path(name: &str) -> std::result::Result<std::path::PathBuf, String
             return Err(String::from("Couldnt find the home folder"));
         }
     };
-    let folder = home.join(".config").join("porumbel");
+    let folder = home.join(".config").join("vpidgeon");
     match std::fs::create_dir_all(&folder) {
         Ok(_) => {}
         Err(err) => {
-            return Err(String::from("Couldnt create ~/.config/porumbel: ") + err.to_string().as_str());
+            return Err(String::from("Couldnt create ~/.config/vpidgeon: ") + err.to_string().as_str());
         }
     }
     Ok(folder.join(name))

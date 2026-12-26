@@ -6,14 +6,12 @@ use std::net::SocketAddr;
 use std::net::TcpStream;
 use std::time::Duration;
 
-const SERVER_PORT: &str = "9000";
-
 pub fn join_server(
     ip: &str,
     code: &str,
     psk: &str,
 ) -> std::result::Result<(String, Vec<Connection>), String> {
-    let mut stream = match TcpStream::connect(format!("{}:{}", ip, SERVER_PORT)) {
+    let mut stream = match TcpStream::connect(ip) {
         Ok(stream) => stream,
         Err(err) => {
             return Err(String::from("Couldnt connect to the server: ") + err.to_string().as_str());
@@ -160,7 +158,7 @@ pub fn connect_server(
     role: &str,
     index: usize,
 ) -> std::result::Result<TcpStream, String> {
-    let server_address: SocketAddr = match format!("{}:{}", ip, SERVER_PORT).parse() {
+    let server_address: SocketAddr = match ip.parse() {
         Ok(address) => address,
         Err(err) => {
             return Err(String::from("Wrong server ip: ") + err.to_string().as_str());

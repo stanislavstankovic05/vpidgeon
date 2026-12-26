@@ -1412,31 +1412,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "05c8b63e8d9609db387f0324918f81d68fe27748f084ef092fb35954d0539a85"
 
 [[package]]
-name = "porumbel"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "chacha20poly1305",
- "crossterm",
- "dotenvy",
- "hkdf",
- "ipconfig",
- "local-ip-address",
- "num",
- "rand 0.10.3",
- "rand_core 0.6.4",
- "ratatui",
- "sha2",
- "snow",
- "socket2",
- "ssh2",
- "terminal_size",
- "whoami",
- "x25519-dalek",
- "zeroize",
-]
-
-[[package]]
 name = "powerfmt"
 version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2168,6 +2143,31 @@ name = "version_check"
 version = "0.9.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
+
+[[package]]
+name = "vpidgeon"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "chacha20poly1305",
+ "crossterm",
+ "dotenvy",
+ "hkdf",
+ "ipconfig",
+ "local-ip-address",
+ "num",
+ "rand 0.10.3",
+ "rand_core 0.6.4",
+ "ratatui",
+ "sha2",
+ "snow",
+ "socket2",
+ "ssh2",
+ "terminal_size",
+ "whoami",
+ "x25519-dalek",
+ "zeroize",
+]
 
 [[package]]
 name = "vtparse"
