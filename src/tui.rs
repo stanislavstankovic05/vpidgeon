@@ -4,6 +4,7 @@ use crate::{
     client::join_server,
     server::create_server,
     server::vm_address,
+    server::write_vm_env,
     tui::ScreenStates::Main,
 };
 use crossterm::event::{self, Event, KeyCode, KeyEvent};
@@ -283,35 +284,6 @@ impl App {
                 .alignment(Alignment::Right),
             layout[2],
         );
-    }
-
-    /*
-     * copy of the dummy .env with the generated code, it is uploaded to the vm
-     */
-    fn write_vm_env(&self) -> std::result::Result<(), String> {
-        let template = String::from(include_str!("../vm_env.template"));
-        //option 0 is the direct chat, option 1 is the group chat
-        let mut seconds = "100";
-        let mut max_members = "20";
-        if self.chat_option == 0 {
-            seconds = "100";
-            max_members = "2";
-        }
-        let vm_env = template
-            .replace("CHANGE_ME", self.join_code.as_str())
-            .replace("CHANGE_PORT", self.vm_port.as_str())
-            .replace("CHANGE_TIMEOUT", seconds)
-            .replace("CHANGE_MAX", max_members);
-        let env_path = match crate::data::config_path("vm.env") {
-            Ok(path) => path,
-            Err(message) => {
-                return Err(message);
-            }
-        };
-        match std::fs::write(&env_path, vm_env) {
-            Ok(_) => Ok(()),
-            Err(err) => Err(String::from("Couldnt write vm.env: ") + err.to_string().as_str()),
-        }
     }
 
     pub fn render_single(&self, frame: &mut Frame) {}
@@ -610,7 +582,8 @@ impl App {
                 Ok(address) => {
                     self.vm_address = address;
                     terminal.draw(|frame| self.render_wainting(frame))?;
-                    match self.write_vm_env() {
+                    let max_members = if self.chat_option == 0 { "2" } else { "20" };
+                    match write_vm_env(self.join_code.as_str(), self.vm_port.as_str(), max_members) {
                         Ok(_) => create_server(),
                         Err(message) => Err(message),
                     }

@@ -27,12 +27,14 @@ ssh2 = "0.9.6"
 dotenvy = "0.15.7"
 socket2 = { version = "0.6.5", features = ["all"] }
 snow = "0.10.0"
+iced = { version = "0.14.0", features = ["canvas", "image", "smol"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
 
 [package.metadata.deb]
 maintainer = "David Stan <dfstn@pm.me>"
 copyright = "2026, David Stan"
 license-file = ["LICENSE", "0"]
-depends = "$auto"
+depends = "$auto, libx11-6, libx11-xcb1, libxcursor1, libxi6, libxrandr2, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, fonts-dejavu-core"
 section = "net"
 extended-description = "Encrypted peer-to-peer terminal chat over a relay VM."
 assets = [

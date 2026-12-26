@@ -8,6 +8,7 @@ mod chat;
 mod client;
 mod cripto;
 pub mod data;
+mod gui;
 mod server;
 #[cfg(test)]
 mod tests;
@@ -20,5 +21,12 @@ fn main() {
 
     //    user.instance_user();
 
-    ratatui::run(|terminal| App::inst().run(terminal));
+    if std::env::args().any(|argument| argument == "--gui") {
+        match gui::run() {
+            Ok(_) => {}
+            Err(err) => println!("Couldnt open the window: {}", err),
+        }
+    } else {
+        ratatui::run(|terminal| App::inst().run(terminal));
+    }
 }

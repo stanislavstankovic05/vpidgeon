@@ -31,6 +31,11 @@ pub struct Message {
     pub content: String,
 }
 
+pub struct ChatMessage {
+    pub message: Message,
+    pub mine: bool,
+}
+
 pub struct Connection {
     pub self_peer: User,
     pub peer: User,

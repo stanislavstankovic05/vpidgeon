@@ -178,3 +178,45 @@ pub fn vm_address(port: &str) -> std::result::Result<String, String> {
     };
     Ok(ip + ":" + port)
 }
+
+pub fn write_vm_env(code: &str, port: &str, max_members: &str) -> std::result::Result<(), String> {
+    let vm_env = String::from(include_str!("../vm_env.template"))
+        .replace("CHANGE_ME", code)
+        .replace("CHANGE_PORT", port)
+        .replace("CHANGE_TIMEOUT", "100")
+        .replace("CHANGE_MAX", max_members);
+    let env_path = match crate::data::config_path("vm.env") {
+        Ok(path) => path,
+        Err(message) => {
+            return Err(message);
+        }
+    };
+    match std::fs::write(&env_path, vm_env) {
+        Ok(_) => Ok(()),
+        Err(err) => Err(String::from("Couldnt write vm.env: ") + err.to_string().as_str()),
+    }
+}
+
+pub fn host_chat(
+    port: &str,
+    code: &str,
+    psk: &str,
+    max_members: &str,
+) -> std::result::Result<(String, Vec<crate::data::Connection>), String> {
+    let address = match vm_address(port) {
+        Ok(address) => address,
+        Err(message) => {
+            return Err(message);
+        }
+    };
+    match write_vm_env(code, port, max_members) {
+        Ok(_) => {}
+        Err(message) => {
+            return Err(message);
+        }
+    }
+    match create_server() {
+        Ok(_) => crate::client::join_server(address.as_str(), code, psk),
+        Err(message) => Err(message),
+    }
+}
