@@ -174,7 +174,7 @@ impl Gui {
             return;
         }
         if !self.address.contains(":") {
-            self.status = String::from("Write the port too, like 34.1.2.3:27413");
+            self.status = String::from("Write the port too, like xx.xx.xx.xx:xxxxx");
             return;
         }
         self.start_connection();

@@ -759,7 +759,7 @@ impl App {
                                 String::from("Fill the ip, the password and the pre-shared key");
                         } else if !self.join_ip.contains(":") {
                             self.join_status =
-                                String::from("Write the port too, like 34.1.2.3:27413");
+                                String::from("Write the port too, like xx.xx.xx.xx:xxxxx");
                         } else {
                             let (sender, receiver) = std::sync::mpsc::channel();
                             let ip = self.join_ip.clone();
